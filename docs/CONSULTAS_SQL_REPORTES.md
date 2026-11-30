@@ -216,3 +216,28 @@ FROM Donations d
 GROUP BY YEAR(d.DonationDate), MONTH(d.DonationDate)
 ORDER BY Anio, Mes;
 ```
+
+---
+
+## 14. Cantidad de usuarios registrados (web y app Android)
+
+```sql
+SELECT COUNT(*) AS TotalUsuarios
+FROM AspNetUsers;
+```
+
+---
+
+## 15. Pacientes atendidos por mes (pacientes distintos con al menos una entrega)
+
+> Métrica usada en el reporte público mensual: pacientes distintos que recibieron al menos una entrega (medicamento o insumo) en el mes.
+
+```sql
+SELECT
+    YEAR(d.DeliveryDate)  AS Anio,
+    MONTH(d.DeliveryDate) AS Mes,
+    COUNT(DISTINCT d.PatientId) AS PacientesAtendidos
+FROM Deliveries d
+GROUP BY YEAR(d.DeliveryDate), MONTH(d.DeliveryDate)
+ORDER BY Anio, Mes;
+```
