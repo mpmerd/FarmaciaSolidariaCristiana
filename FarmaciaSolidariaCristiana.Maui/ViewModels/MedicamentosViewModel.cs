@@ -152,9 +152,9 @@ public partial class MedicamentosViewModel : BaseViewModel
         // Editar descripción
         var nuevaDescripcion = await Shell.Current.DisplayPromptAsync(
             "Editar Medicamento",
-            "Descripción:",
+            "Descripción (máximo 1000 caracteres):",
             initialValue: medicamento.Description ?? "",
-            maxLength: 500);
+            maxLength: 1000);
 
         // Puede ser vacía la descripción
         if (nuevaDescripcion == null) return;
@@ -231,8 +231,8 @@ public partial class MedicamentosViewModel : BaseViewModel
         // Descripción
         var descripcion = await Shell.Current.DisplayPromptAsync(
             "Nuevo Medicamento",
-            "Descripción (opcional):",
-            maxLength: 500);
+            "Descripción (opcional, máximo 1000 caracteres):",
+            maxLength: 1000);
 
         if (descripcion == null) return;
 

@@ -16,7 +16,7 @@
                     <div class="col-md-6">
                         <label asp-for="NationalCode" class="form-label"></label>
                         <div class="input-group">
-                            <input asp-for="NationalCode" class="form-control" id="nationalCode" placeholder="Ej: 652321" />
+                            <input asp-for="NationalCode" class="form-control" id="nationalCode" maxlength="50" placeholder="Ej: 652321" />
                             <button type="button" class="btn btn-primary" id="searchCIMABtn">
                                 <i class="bi bi-search"></i> Buscar en Internet
                             </button>
@@ -28,13 +28,14 @@
                 
                 <div class="form-group mb-3">
                     <label asp-for="Name" class="form-label"></label>
-                    <input asp-for="Name" class="form-control" id="medicineName" />
+                    <input asp-for="Name" class="form-control" id="medicineName" maxlength="200" />
                     <span asp-validation-for="Name" class="text-danger"></span>
                 </div>
                 
                 <div class="form-group mb-3">
                     <label asp-for="Description" class="form-label"></label>
-                    <textarea asp-for="Description" class="form-control" rows="3" id="medicineDescription"></textarea>
+                    <textarea asp-for="Description" class="form-control" rows="3" id="medicineDescription" maxlength="1000"></textarea>
+                    <small class="form-text text-muted">Máximo 1000 caracteres</small>
                     <span asp-validation-for="Description" class="text-danger"></span>
                 </div>
                 
@@ -88,8 +89,8 @@
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
-                        document.getElementById('medicineName').value = data.name || '';
-                        document.getElementById('medicineDescription').value = data.description || '';
+                        document.getElementById('medicineName').value = (data.name || '').substring(0, 200);
+                        document.getElementById('medicineDescription').value = (data.description || '').substring(0, 1000);
                         alert('Información cargada desde CIMA');
                     } else {
                         alert(data.message || 'No se encontró información');

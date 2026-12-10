@@ -197,8 +197,8 @@ public partial class InsumosViewModel : BaseViewModel
         // Descripción
         var descripcion = await Shell.Current.DisplayPromptAsync(
             "Nuevo Insumo",
-            "Descripción (opcional):",
-            maxLength: 500);
+            "Descripción (opcional, máximo 1000 caracteres):",
+            maxLength: 1000);
 
         if (descripcion == null) return;
 
@@ -266,9 +266,9 @@ public partial class InsumosViewModel : BaseViewModel
         // Editar descripción
         var nuevaDescripcion = await Shell.Current.DisplayPromptAsync(
             "Editar Insumo",
-            "Descripción:",
+            "Descripción (máximo 1000 caracteres):",
             initialValue: insumo.Description ?? "",
-            maxLength: 500);
+            maxLength: 1000);
 
         if (nuevaDescripcion == null) return;
 
