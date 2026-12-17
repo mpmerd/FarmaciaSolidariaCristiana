@@ -287,6 +287,8 @@ public partial class SolicitarTurnoViewModel : BaseViewModel
         {
             results = _allMedicamentos
                 .Where(m => m.Name.ToLower().Contains(search))
+                .OrderByDescending(m => m.Name.ToLower().StartsWith(search))
+                .ThenBy(m => m.Name)
                 .Take(10)
                 .Select(m => new ItemBusqueda
                 {
@@ -304,6 +306,8 @@ public partial class SolicitarTurnoViewModel : BaseViewModel
         {
             results = _allInsumos
                 .Where(s => s.Name.ToLower().Contains(search))
+                .OrderByDescending(s => s.Name.ToLower().StartsWith(search))
+                .ThenBy(s => s.Name)
                 .Take(10)
                 .Select(s => new ItemBusqueda
                 {

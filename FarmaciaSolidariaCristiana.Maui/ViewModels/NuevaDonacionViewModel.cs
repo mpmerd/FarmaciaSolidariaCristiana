@@ -179,6 +179,8 @@ public partial class NuevaDonacionViewModel : BaseViewModel
             results = _allMedicamentos
                 .Where(m => m.Name.ToLower().Contains(search) ||
                            (m.Description?.ToLower().Contains(search) ?? false))
+                .OrderByDescending(m => m.Name.ToLower().StartsWith(search))
+                .ThenBy(m => m.Name)
                 .Take(10)
                 .Select(m => new ItemBusquedaDonacion
                 {
@@ -195,6 +197,8 @@ public partial class NuevaDonacionViewModel : BaseViewModel
             results = _allInsumos
                 .Where(s => s.Name.ToLower().Contains(search) ||
                            (s.Description?.ToLower().Contains(search) ?? false))
+                .OrderByDescending(s => s.Name.ToLower().StartsWith(search))
+                .ThenBy(s => s.Name)
                 .Take(10)
                 .Select(s => new ItemBusquedaDonacion
                 {

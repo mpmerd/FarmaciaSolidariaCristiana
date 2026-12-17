@@ -655,7 +655,8 @@ namespace FarmaciaSolidariaCristiana.Controllers
 
             var medicines = await _context.Medicines
                 .Where(m => m.Name.Contains(query))
-                .OrderBy(m => m.Name)
+                .OrderByDescending(m => m.Name.StartsWith(query))
+                .ThenBy(m => m.Name)
                 .Take(10)
                 .Select(m => new
                 {
@@ -685,7 +686,8 @@ namespace FarmaciaSolidariaCristiana.Controllers
 
             var supplies = await _context.Supplies
                 .Where(s => s.Name.Contains(query))
-                .OrderBy(s => s.Name)
+                .OrderByDescending(s => s.Name.StartsWith(query))
+                .ThenBy(s => s.Name)
                 .Take(10)
                 .Select(s => new
                 {

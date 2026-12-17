@@ -318,6 +318,8 @@ public partial class NuevaEntregaViewModel : BaseViewModel
         {
             resultados = _allMedicines
                 .Where(m => m.Name.Contains(value, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(m => m.Name.StartsWith(value, StringComparison.OrdinalIgnoreCase))
+                .ThenBy(m => m.Name)
                 .Take(10)
                 .Select(m => new ItemBusquedaEntrega
                 {
@@ -333,6 +335,8 @@ public partial class NuevaEntregaViewModel : BaseViewModel
         {
             resultados = _allSupplies
                 .Where(s => s.Name.Contains(value, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(s => s.Name.StartsWith(value, StringComparison.OrdinalIgnoreCase))
+                .ThenBy(s => s.Name)
                 .Take(10)
                 .Select(s => new ItemBusquedaEntrega
                 {

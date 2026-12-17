@@ -325,23 +325,27 @@ namespace FarmaciaSolidariaCristiana.Controllers
         [Authorize(Roles = "Admin,Farmaceutico")]
         public async Task<IActionResult> SearchItems(string query)
         {
-            if (string.IsNullOrEmpty(query) || query.Length < 3)
+            var busqueda = query?.Trim();
+
+            if (string.IsNullOrEmpty(busqueda) || busqueda.Length < 3)
             {
                 return Json(new { items = new List<object>() });
             }
 
             var medicines = await _context.Medicines
-                .Where(m => m.Name.Contains(query))
-                .Select(m => new { id = m.Id, name = m.Name, type = "medicine", unit = m.Unit })
-                .OrderBy(m => m.name)
+                .Where(m => m.Name.Contains(busqueda))
+                .OrderByDescending(m => m.Name.StartsWith(busqueda))
+                .ThenBy(m => m.Name)
                 .Take(10)
+                .Select(m => new { id = m.Id, name = m.Name, type = "medicine", unit = m.Unit })
                 .ToListAsync();
 
             var supplies = await _context.Supplies
-                .Where(s => s.Name.Contains(query))
-                .Select(s => new { id = s.Id, name = s.Name, type = "supply", unit = s.Unit })
-                .OrderBy(s => s.name)
+                .Where(s => s.Name.Contains(busqueda))
+                .OrderByDescending(s => s.Name.StartsWith(busqueda))
+                .ThenBy(s => s.Name)
                 .Take(10)
+                .Select(s => new { id = s.Id, name = s.Name, type = "supply", unit = s.Unit })
                 .ToListAsync();
 
             var allItems = medicines.Cast<object>().Concat(supplies.Cast<object>()).ToList();
