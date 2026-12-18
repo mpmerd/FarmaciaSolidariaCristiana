@@ -55,7 +55,7 @@ bash scripts/check-no-datetime-now.sh
 ## Mapa del backend (`FarmaciaSolidariaCristiana/`)
 
 - `Controllers/` — MVC web (14 controladores; auth por cookies Identity).
-- `Api/Controllers/` — API REST (16; rutas `/api/*`, JWT Bearer 8 h).
+- `Api/Controllers/` — API REST (16; rutas `/api/*`, JWT Bearer 8 h + refresh token de 14 días renovables).
 - `Api/Models/` — DTOs (sufijo `Dto`).
 - `Models/` — entidades EF Core (+ `ViewModels/` para MVC).
 - `Data/` — `ApplicationDbContext`, `DbInitializer`, `DataSeeder`.
@@ -76,7 +76,7 @@ bash scripts/check-no-datetime-now.sh
 
 ## Base de datos (SQL Server, EF Core)
 
-17 entidades propias en `Models/` + tablas ASP.NET Identity. Núcleo: `Turno` (citas) con `TurnoMedicamento`/`TurnoInsumo` (N:M) y `TurnoDocumento`; `Donation`/`Delivery` (movimientos de stock); `Patient` + `PatientDocument`. Soporte: `Sponsor`, `FechaBloqueada`, `NavbarDecoration`, `PendingNotification`, `UserDeviceToken`, `BroadcastEmailQueueItem`.
+18 entidades propias en `Models/` + tablas ASP.NET Identity. Núcleo: `Turno` (citas) con `TurnoMedicamento`/`TurnoInsumo` (N:M) y `TurnoDocumento`; `Donation`/`Delivery` (movimientos de stock); `Patient` + `PatientDocument`. Soporte: `Sponsor`, `FechaBloqueada`, `NavbarDecoration`, `PendingNotification`, `UserDeviceToken`, `BroadcastEmailQueueItem`, `RefreshToken` (sesión móvil, hash SHA-256).
 
 Reglas de negocio clave: máximo 2 turnos/mes por usuario (10 si tiene rol `ViewerPublicPlus`) **y** 2 por documento de identidad; 30 turnos/día; horario de atención **Martes y Jueves** 1–4 PM (slots de 6 min); estados Pendiente → Aprobado/Rechazado → Completado/Cancelado.
 

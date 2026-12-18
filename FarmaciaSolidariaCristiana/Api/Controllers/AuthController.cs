@@ -21,6 +21,7 @@ namespace FarmaciaSolidariaCristiana.Api.Controllers
         private readonly IConfiguration _configuration;
         private readonly IEmailVerificationService _emailVerificationService;
         private readonly IEmailService _emailService;
+        private readonly IRefreshTokenService _refreshTokenService;
         private readonly ILogger<AuthController> _logger;
 
         public AuthController(
@@ -29,6 +30,7 @@ namespace FarmaciaSolidariaCristiana.Api.Controllers
             IConfiguration configuration,
             IEmailVerificationService emailVerificationService,
             IEmailService emailService,
+            IRefreshTokenService refreshTokenService,
             ILogger<AuthController> logger)
         {
             _userManager = userManager;
@@ -36,6 +38,7 @@ namespace FarmaciaSolidariaCristiana.Api.Controllers
             _configuration = configuration;
             _emailVerificationService = emailVerificationService;
             _emailService = emailService;
+            _refreshTokenService = refreshTokenService;
             _logger = logger;
         }
 
@@ -94,16 +97,16 @@ namespace FarmaciaSolidariaCristiana.Api.Controllers
                 // Obtener roles del usuario
                 var roles = await _userManager.GetRolesAsync(user);
                 
-                // Generar token JWT
+                // Generar token JWT y refresh token
                 var token = GenerateJwtToken(user, roles);
-                var refreshToken = GenerateRefreshToken();
+                var refreshToken = await _refreshTokenService.IssueAsync(user.Id);
 
                 _logger.LogInformation("Login exitoso para usuario: {Email}", model.Email);
 
                 return ApiOk(new LoginResponseDto
                 {
                     Token = token,
-                    RefreshToken = refreshToken,
+                    RefreshToken = refreshToken.Token,
                     Expiration = DateTime.UtcNow.AddMinutes(GetTokenExpirationMinutes()),
                     User = new UserDto
                     {
@@ -126,6 +129,65 @@ namespace FarmaciaSolidariaCristiana.Api.Controllers
                     stackTrace = ex.StackTrace?.Substring(0, Math.Min(500, ex.StackTrace?.Length ?? 0))
                 });
             }
+        }
+
+        /// <summary>
+        /// Renueva la sesión: canjea un refresh token válido por un nuevo token JWT y un nuevo refresh token
+        /// </summary>
+        /// <param name="model">Refresh token recibido en el login o en una renovación anterior</param>
+        [HttpPost("refresh")]
+        [AllowAnonymous]
+        [ProducesResponseType(typeof(ApiResponse<LoginResponseDto>), 200)]
+        [ProducesResponseType(typeof(ApiResponse<object>), 400)]
+        [ProducesResponseType(typeof(ApiResponse<object>), 401)]
+        public async Task<IActionResult> Refresh([FromBody] RefreshTokenRequestDto model)
+        {
+            if (!ModelState.IsValid)
+            {
+                return ApiError("El refresh token es requerido");
+            }
+
+            var userId = await _refreshTokenService.RedeemAsync(model.RefreshToken);
+            if (userId == null)
+            {
+                return ApiError("Sesión expirada. Inicie sesión nuevamente.", 401);
+            }
+
+            var user = await _userManager.FindByIdAsync(userId);
+            if (user == null || await _userManager.IsLockedOutAsync(user))
+            {
+                return ApiError("Sesión expirada. Inicie sesión nuevamente.", 401);
+            }
+
+            var roles = await _userManager.GetRolesAsync(user);
+            var refreshToken = await _refreshTokenService.IssueAsync(user.Id);
+
+            return ApiOk(new LoginResponseDto
+            {
+                Token = GenerateJwtToken(user, roles),
+                RefreshToken = refreshToken.Token,
+                Expiration = DateTime.UtcNow.AddMinutes(GetTokenExpirationMinutes()),
+                User = new UserDto
+                {
+                    Id = user.Id,
+                    Email = user.Email!,
+                    UserName = user.UserName!,
+                    Roles = roles.ToList()
+                }
+            }, "Sesión renovada");
+        }
+
+        /// <summary>
+        /// Cierra la sesión móvil revocando el refresh token indicado
+        /// </summary>
+        /// <param name="model">Refresh token de la sesión que se desea cerrar</param>
+        [HttpPost("logout")]
+        [AllowAnonymous]
+        [ProducesResponseType(typeof(ApiResponse<bool>), 200)]
+        public async Task<IActionResult> Logout([FromBody] RefreshTokenRequestDto model)
+        {
+            await _refreshTokenService.RevokeAsync(model.RefreshToken);
+            return ApiOk(true, "Sesión cerrada");
         }
 
         /// <summary>
@@ -192,12 +254,15 @@ namespace FarmaciaSolidariaCristiana.Api.Controllers
             }
 
             var result = await _userManager.ChangePasswordAsync(user, model.CurrentPassword, model.NewPassword);
-            
+
             if (!result.Succeeded)
             {
                 var errors = string.Join(", ", result.Errors.Select(e => e.Description));
                 return ApiError($"Error al cambiar contraseña: {errors}");
             }
+
+            // Al cambiar la contraseña, el resto de dispositivos deben iniciar sesión de nuevo
+            await _refreshTokenService.RevokeAllAsync(user.Id);
 
             _logger.LogInformation("Contraseña cambiada para usuario: {Email}", user.Email);
             return ApiOk(true, "Contraseña actualizada exitosamente");
@@ -440,14 +505,6 @@ namespace FarmaciaSolidariaCristiana.Api.Controllers
             var token = tokenHandler.CreateToken(tokenDescriptor);
             
             return tokenHandler.WriteToken(token);
-        }
-
-        private static string GenerateRefreshToken()
-        {
-            var randomBytes = new byte[64];
-            using var rng = System.Security.Cryptography.RandomNumberGenerator.Create();
-            rng.GetBytes(randomBytes);
-            return Convert.ToBase64String(randomBytes);
         }
 
         private int GetTokenExpirationMinutes()

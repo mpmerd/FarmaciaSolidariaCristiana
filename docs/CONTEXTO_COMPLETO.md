@@ -234,7 +234,7 @@ La aplicación incluye una API RESTful completa con autenticación JWT para la a
 - Reportes PDF retornados como Base64 en ReportResultDto.
 
 ### AUTORIZACIÓN API
-- Todos los endpoints requieren JWT excepto /api/auth/login y /api/maintenanceapi/status.
+- Todos los endpoints requieren JWT excepto /api/auth/login, /api/auth/refresh, /api/auth/logout y /api/maintenanceapi/status.
 - Roles iguales a la web: Admin, Farmaceutico, Viewer, ViewerPublic.
 - [Authorize(Roles = "...")] en cada endpoint según permisos requeridos.
 

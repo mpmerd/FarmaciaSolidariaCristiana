@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using FarmaciaSolidariaCristiana.Maui.Helpers;
@@ -10,8 +11,21 @@ namespace FarmaciaSolidariaCristiana.Maui.Services;
 /// </summary>
 public class AuthService : IAuthService
 {
+    /// <summary>
+    /// Margen de seguridad: se renueva el token cuando le quedan menos de estos minutos,
+    /// para no enviar tokens a punto de expirar (relojes de dispositivo desviados).
+    /// </summary>
+    private const int TokenRefreshMarginMinutes = 2;
+
     private readonly HttpClient _httpClient;
     private readonly JsonSerializerOptions _jsonOptions;
+
+    /// <summary>
+    /// Evita renovaciones concurrentes (ApiService, SignalR y polling pueden pedir
+    /// el token a la vez): una sola petición de refresh en vuelo.
+    /// </summary>
+    private readonly SemaphoreSlim _refreshLock = new(1, 1);
+
     private UserInfo? _currentUser;
     private bool _isAuthenticated;
 
@@ -36,39 +50,64 @@ public class AuthService : IAuthService
     {
         try
         {
-            var token = await SecureStorage.GetAsync(Constants.AuthTokenKey);
-            
-            if (string.IsNullOrEmpty(token))
+            await _refreshLock.WaitAsync();
+            try
             {
-                _isAuthenticated = false;
-                return null;
-            }
+                var token = await SecureStorage.GetAsync(Constants.AuthTokenKey);
 
-            // Verificar expiración
-            var expirationStr = await SecureStorage.GetAsync(Constants.TokenExpirationKey);
-            if (!string.IsNullOrEmpty(expirationStr) && DateTime.TryParse(expirationStr, out var expiration))
-            {
-                if (expiration <= DateTime.UtcNow)
+                if (string.IsNullOrEmpty(token))
                 {
-                    // Token expirado, intentar refrescar
-                    var refreshed = await RefreshTokenAsync();
-                    if (!refreshed)
+                    _isAuthenticated = false;
+                    return null;
+                }
+
+                if (await TokenExpiraProntoAsync())
+                {
+                    var outcome = await RefreshSessionCoreAsync();
+                    if (outcome == TokenRefreshResult.Rejected)
                     {
                         await LogoutAsync();
                         return null;
                     }
-                    token = await SecureStorage.GetAsync(Constants.AuthTokenKey);
-                }
-            }
 
-            _isAuthenticated = true;
-            return token;
+                    if (outcome == TokenRefreshResult.Refreshed)
+                    {
+                        token = await SecureStorage.GetAsync(Constants.AuthTokenKey);
+                    }
+                }
+
+                _isAuthenticated = true;
+                return token;
+            }
+            finally
+            {
+                _refreshLock.Release();
+            }
         }
         catch
         {
             _isAuthenticated = false;
             return null;
         }
+    }
+
+    /// <summary>
+    /// Indica si el token guardado expiró o está a punto de expirar
+    /// </summary>
+    private async Task<bool> TokenExpiraProntoAsync()
+    {
+        var expirationStr = await SecureStorage.GetAsync(Constants.TokenExpirationKey);
+        if (string.IsNullOrEmpty(expirationStr))
+        {
+            return false;
+        }
+
+        if (!DateTime.TryParse(expirationStr, out var expiration))
+        {
+            return true;
+        }
+
+        return expiration <= DateTime.UtcNow.AddMinutes(TokenRefreshMarginMinutes);
     }
 
     public async Task<UserInfo?> GetCurrentUserAsync()
@@ -195,8 +234,11 @@ public class AuthService : IAuthService
 
     public async Task LogoutAsync()
     {
+        string? refreshToken = null;
         try
         {
+            refreshToken = await SecureStorage.GetAsync(Constants.RefreshTokenKey);
+
             // Limpiar SecureStorage
             SecureStorage.Remove(Constants.AuthTokenKey);
             SecureStorage.Remove(Constants.RefreshTokenKey);
@@ -213,8 +255,30 @@ public class AuthService : IAuthService
         
         _currentUser = null;
         _isAuthenticated = false;
+
+        // Revocar el refresh token en el servidor (mejor esfuerzo, sin bloquear el logout)
+        if (!string.IsNullOrEmpty(refreshToken))
+        {
+            _ = RevokeServerSessionAsync(refreshToken);
+        }
         
         await Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Informa al servidor del cierre de sesión para invalidar el refresh token
+    /// </summary>
+    private async Task RevokeServerSessionAsync(string refreshToken)
+    {
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            await _httpClient.PostAsJsonAsync("/api/auth/logout", new { RefreshToken = refreshToken }, cts.Token);
+        }
+        catch
+        {
+            // Mejor esfuerzo: si falla, el refresh token expira solo a los 14 días
+        }
     }
 
     public async Task<ApiResponse<LoginResponse>> RegisterAsync(RegisterRequest request)
@@ -255,37 +319,60 @@ public class AuthService : IAuthService
         }
     }
 
-    public async Task<bool> RefreshTokenAsync()
+    public async Task<TokenRefreshResult> RefreshTokenAsync()
     {
         try
         {
-            var refreshToken = await SecureStorage.GetAsync(Constants.RefreshTokenKey);
-            var token = await SecureStorage.GetAsync(Constants.AuthTokenKey);
-            
-            if (string.IsNullOrEmpty(refreshToken) || string.IsNullOrEmpty(token))
-                return false;
-
-            var request = new { Token = token, RefreshToken = refreshToken };
-            var response = await _httpClient.PostAsJsonAsync("/api/auth/refresh", request);
-
-            if (response.IsSuccessStatusCode)
+            await _refreshLock.WaitAsync();
+            try
             {
-                var content = await response.Content.ReadAsStringAsync();
-                var result = JsonSerializer.Deserialize<ApiResponse<LoginResponse>>(content, _jsonOptions);
-                
-                if (result?.Success == true && result.Data != null)
-                {
-                    await SaveAuthDataAsync(result.Data);
-                    return true;
-                }
+                return await RefreshSessionCoreAsync();
             }
-
-            return false;
+            finally
+            {
+                _refreshLock.Release();
+            }
         }
         catch
         {
-            return false;
+            return TokenRefreshResult.Unavailable;
         }
+    }
+
+    /// <summary>
+    /// Renovación propiamente dicha. Se asume que quien la llama ya tiene el candado.
+    /// </summary>
+    private async Task<TokenRefreshResult> RefreshSessionCoreAsync()
+    {
+        var refreshToken = await SecureStorage.GetAsync(Constants.RefreshTokenKey);
+        if (string.IsNullOrEmpty(refreshToken))
+        {
+            return TokenRefreshResult.Rejected;
+        }
+
+        var request = new { RefreshToken = refreshToken };
+        var response = await _httpClient.PostAsJsonAsync("/api/auth/refresh", request);
+
+        if (response.StatusCode == HttpStatusCode.Unauthorized || response.StatusCode == HttpStatusCode.BadRequest)
+        {
+            return TokenRefreshResult.Rejected;
+        }
+
+        if (!response.IsSuccessStatusCode)
+        {
+            return TokenRefreshResult.Unavailable;
+        }
+
+        var content = await response.Content.ReadAsStringAsync();
+        var result = JsonSerializer.Deserialize<ApiResponse<LoginResponse>>(content, _jsonOptions);
+
+        if (result?.Success != true || result.Data == null)
+        {
+            return TokenRefreshResult.Unavailable;
+        }
+
+        await SaveAuthDataAsync(result.Data);
+        return TokenRefreshResult.Refreshed;
     }
 
     private async Task SaveAuthDataAsync(LoginResponse data)

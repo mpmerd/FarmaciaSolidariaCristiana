@@ -48,6 +48,30 @@ public class ApiService : IApiService
     }
 
     /// <summary>
+    /// Envía una petición con el token actual; si el servidor responde 401, intenta
+    /// renovar la sesión una vez y reintenta. Cubre relojes de dispositivo desviados
+    /// y tokens revocados sin que el usuario vea la sesión caída por un fallo aislado.
+    /// </summary>
+    private async Task<HttpResponseMessage> SendWithAuthRetryAsync(Func<Task<HttpResponseMessage>> sendAsync)
+    {
+        await SetAuthHeaderAsync();
+        var response = await sendAsync();
+
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            var refresh = await _authService.RefreshTokenAsync();
+            if (refresh == TokenRefreshResult.Refreshed)
+            {
+                response.Dispose();
+                await SetAuthHeaderAsync();
+                response = await sendAsync();
+            }
+        }
+
+        return response;
+    }
+
+    /// <summary>
     /// Maneja la expiración de sesión: hace logout y navega a login
     /// </summary>
     private async Task HandleSessionExpiredAsync()
@@ -85,8 +109,7 @@ public class ApiService : IApiService
     {
         try
         {
-            await SetAuthHeaderAsync();
-            var response = await _httpClient.GetAsync(endpoint);
+            var response = await SendWithAuthRetryAsync(() => _httpClient.GetAsync(endpoint));
             return await ProcessResponseAsync<T>(response);
         }
         catch (HttpRequestException)
@@ -103,8 +126,7 @@ public class ApiService : IApiService
     {
         try
         {
-            await SetAuthHeaderAsync();
-            var response = await _httpClient.PostAsJsonAsync(endpoint, data);
+            var response = await SendWithAuthRetryAsync(() => _httpClient.PostAsJsonAsync(endpoint, data));
             return await ProcessResponseAsync<T>(response);
         }
         catch (HttpRequestException)
@@ -121,8 +143,7 @@ public class ApiService : IApiService
     {
         try
         {
-            await SetAuthHeaderAsync();
-            var response = await _httpClient.PutAsJsonAsync(endpoint, data);
+            var response = await SendWithAuthRetryAsync(() => _httpClient.PutAsJsonAsync(endpoint, data));
             return await ProcessResponseAsync<T>(response);
         }
         catch (HttpRequestException)
@@ -139,8 +160,7 @@ public class ApiService : IApiService
     {
         try
         {
-            await SetAuthHeaderAsync();
-            var response = await _httpClient.DeleteAsync(endpoint);
+            var response = await SendWithAuthRetryAsync(() => _httpClient.DeleteAsync(endpoint));
             
             if (response.IsSuccessStatusCode)
             {
@@ -169,9 +189,16 @@ public class ApiService : IApiService
         
         if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
         {
-            // Sesión expirada - forzar logout automático y navegar a login
-            await HandleSessionExpiredAsync();
-            return ErrorResponse<T>(Constants.SesionExpirada);
+            // Solo se termina la sesión si el servidor rechazó la renovación de forma
+            // definitiva; un fallo transitorio conserva la sesión.
+            var refresh = await _authService.RefreshTokenAsync();
+            if (refresh == TokenRefreshResult.Rejected)
+            {
+                await HandleSessionExpiredAsync();
+                return ErrorResponse<T>(Constants.SesionExpirada);
+            }
+
+            return ErrorResponse<T>(Constants.ErrorConexion);
         }
 
         // Si la respuesta está vacía
@@ -186,13 +213,17 @@ public class ApiService : IApiService
             return ErrorResponse<T>($"Error del servidor: {response.StatusCode}");
         }
         
-        // Detectar si la respuesta es HTML (redirect de autenticación)
+        // Detectar si la respuesta es HTML (página de error del hosting, proxy, etc.)
         if (content.TrimStart().StartsWith("<"))
         {
-            Console.WriteLine($"[API] WARNING: Received HTML instead of JSON!");
-            // También puede indicar sesión expirada (redirect a login)
-            await HandleSessionExpiredAsync();
-            return ErrorResponse<T>("Error de autenticación - se recibió HTML en lugar de JSON");
+            Console.WriteLine($"[API] WARNING: Received HTML instead of JSON! Status={response.StatusCode}");
+            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized ||
+                response.StatusCode == System.Net.HttpStatusCode.Forbidden)
+            {
+                await HandleSessionExpiredAsync();
+                return ErrorResponse<T>("Error de autenticación - se recibió HTML en lugar de JSON");
+            }
+            return ErrorResponse<T>(Constants.ErrorConexion);
         }
 
         try
@@ -229,27 +260,36 @@ public class ApiService : IApiService
     {
         try
         {
-            await SetAuthHeaderAsync();
             Console.WriteLine($"[API] GetPagedAsync<{typeof(T).Name}> -> {endpoint}");
             
-            var response = await _httpClient.GetAsync(endpoint);
+            var response = await SendWithAuthRetryAsync(() => _httpClient.GetAsync(endpoint));
             var content = await response.Content.ReadAsStringAsync();
             
             Console.WriteLine($"[API] Response status: {response.StatusCode}");
             Console.WriteLine($"[API] Content length: {content?.Length ?? 0}");
             
-            // Detectar HTML (puede indicar sesión expirada - redirect a login)
+            // Detectar HTML (página de error del hosting; solo 401/403 implica sesión expirada)
             if (content?.TrimStart().StartsWith("<") == true)
             {
-                Console.WriteLine($"[API] WARNING: Received HTML instead of JSON!");
-                await HandleSessionExpiredAsync();
-                return ErrorResponse<List<T>>("Error de autenticación - se recibió HTML");
+                Console.WriteLine($"[API] WARNING: Received HTML instead of JSON! Status={response.StatusCode}");
+                if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized ||
+                    response.StatusCode == System.Net.HttpStatusCode.Forbidden)
+                {
+                    await HandleSessionExpiredAsync();
+                    return ErrorResponse<List<T>>("Error de autenticación - se recibió HTML");
+                }
+                return ErrorResponse<List<T>>(Constants.ErrorConexion);
             }
 
             if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
             {
-                await HandleSessionExpiredAsync();
-                return ErrorResponse<List<T>>(Constants.SesionExpirada);
+                var refresh = await _authService.RefreshTokenAsync();
+                if (refresh == TokenRefreshResult.Rejected)
+                {
+                    await HandleSessionExpiredAsync();
+                    return ErrorResponse<List<T>>(Constants.SesionExpirada);
+                }
+                return ErrorResponse<List<T>>(Constants.ErrorConexion);
             }
 
             // Intentar deserializar como PagedResult

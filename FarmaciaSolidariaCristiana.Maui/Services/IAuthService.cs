@@ -58,7 +58,28 @@ public interface IAuthService
     Task<ApiResponse<LoginResponse>> RegisterAsync(RegisterRequest request);
     
     /// <summary>
-    /// Refresca el token
+    /// Refresca el token: canjea el refresh token guardado por un nuevo par de tokens
     /// </summary>
-    Task<bool> RefreshTokenAsync();
+    Task<TokenRefreshResult> RefreshTokenAsync();
+}
+
+/// <summary>
+/// Resultado de intentar renovar la sesión con el refresh token
+/// </summary>
+public enum TokenRefreshResult
+{
+    /// <summary>
+    /// La sesión se renovó: se guardaron token y refresh token nuevos
+    /// </summary>
+    Refreshed = 0,
+
+    /// <summary>
+    /// El servidor rechazó el refresh token de forma definitiva (sesión terminada)
+    /// </summary>
+    Rejected = 1,
+
+    /// <summary>
+    /// No se pudo renovar por un fallo transitorio (sin conexión, servidor caído, etc.)
+    /// </summary>
+    Unavailable = 2
 }

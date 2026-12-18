@@ -14,7 +14,7 @@ App Android (compila también iOS en macOS) que consume la API REST del backend.
 
 ## Servicios clave (`Services/`)
 
-- `AuthService` — sesión JWT en `SecureStorage` (token, userId, email, roles, expiración); persiste entre reinicios.
+- `AuthService` — sesión JWT en `SecureStorage` (token, userId, email, roles, expiración); persiste entre reinicios. Renueva el token automáticamente con el refresh token (`/api/auth/refresh`, un solo vuelo con `SemaphoreSlim`) y revoca la sesión en el servidor al cerrar sesión. `RefreshTokenAsync()` devuelve `TokenRefreshResult` (Refreshed/Rejected/Unavailable) para distinguir rechazo definitivo de fallo transitorio.
 - `PollingNotificationService` — polling cada 30 s de `/api/notifications/pending` + heartbeat; emite `NotificationReceived` y reproduce sonido.
 - `NotificationsHubClient` — SignalR; fallback automático a polling/SSE si no hay WebSocket.
 - `UpdateService` — al arrancar consulta `/api/maintenanceapi/status` y `version.json` del servidor (auto-actualización sin Google Play).

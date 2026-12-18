@@ -1,10 +1,10 @@
 {
-  "version": "1.1.0",
-  "versionCode": 10,
-  "releaseDate": "2026-10-13",
+  "version": "1.1.1",
+  "versionCode": 11,
+  "releaseDate": "2026-12-18",
   "downloadUrl": "https://farmaciasolidaria.somee.com/android/farmaciasolidaria.apk",
   "fileSize": "36M",
   "minAndroidVersion": "24",
-  "minimumVersion": "1.0.9",
-  "releaseNotes": "Se corrige paginacion de cantidad de pacientes en vista de pacientes. Esta versión solo afecta a los usuarios con privilegios de edición. "
+  "minimumVersion": "1.1.1",
+  "releaseNotes": "Nuevas funciones - Mejoras de seguridad. - Los insumos ahora tienen la misma restricción que los medicamentos: no se puede solicitar el mismo insumo dos veces en el mismo mes. - Notificación masiva por correo mejorada: ahora funciona con cola persistente (no se pierden correos cuando hay muchos destinatarios) y envía desde el correo propio de la farmacia (noreply@), más rápido y sin los bloqueos de Gmail. - Al enviar una solicitud de turno, los medicamentos restringidos se revalidan automáticamente y la app reintenta si la carga falló. - El menú \"Usuarios\" se movió al menú Avanzado para dar más espacio horizontal. Para administradores - Scripts de limpieza segura de documentos de turnos antiguos en el servidor (liberar espacio) y consultas SQL de estadísticas e investigación de inconsistencias. - Documentación interna reorganizada (docs/, sql/, scripts/) y eliminación de credenciales expuestas (seguridad). "
 }

@@ -8,7 +8,7 @@ Aplicación dual: web de gestión (MVC + Razor + Bootstrap 5) y API REST (`/api/
 - Auth dual registrada en `Program.cs`: esquema `Identity.Application` (cookies) + `JwtBearer`. Los controladores API usan `[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]`.
 - `ApiBaseController` es la clase base de la API: helpers `ApiOk` / `ApiError` / `ApiValidationError`. Toda respuesta es `ApiResponse<T>` (Success, Message, Data, Timestamp); paginación con `PagedResult<T>`; PDFs de reportes se devuelven en Base64 (`ReportResultDto`).
 - `AppVersionCheckMiddleware` exige `X-App-Version` ≥ 1.0.5 en `/api/*` con Bearer; responde HTTP 426 si falta o es inferior.
-- Endpoints sin JWT: solo `POST /api/auth/login` y `GET /api/maintenanceapi/status`.
+- Endpoints sin JWT: `POST /api/auth/login`, `POST /api/auth/refresh` y `POST /api/auth/logout` (se validan con el refresh token del body) y `GET /api/maintenanceapi/status`.
 
 ## Reglas al tocar código
 
@@ -29,6 +29,7 @@ Aplicación dual: web de gestión (MVC + Razor + Bootstrap 5) y API REST (`/api/
 - `EmailService` / `EmailVerificationService` — SMTP; códigos de verificación de 6 dígitos (10 min de vida, reenvío mínimo 60 s).
 - `ImageCompressionService` — SixLabors.ImageSharp: máx 1920x1080, calidad 85%.
 - `MaintenanceService` — modo mantenimiento persistente en `maintenance.json`; `MaintenanceModeFilter` deja pasar solo Admin/Farmaceutico.
+- `RefreshTokenService` — refresh tokens de la API móvil (tabla `RefreshTokens`): rotación en cada uso con detección de reutilización, y revocación al cerrar sesión o cambiar la contraseña.
 
 ## Datos
 

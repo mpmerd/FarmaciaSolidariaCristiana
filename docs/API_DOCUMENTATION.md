@@ -82,7 +82,8 @@ La configuración JWT se encuentra en `appsettings.json`:
     "SecretKey": "TU_CLAVE_SECRETA_MINIMO_32_CARACTERES",
     "Issuer": "FarmaciaSolidariaCristiana",
     "Audience": "FarmaciaSolidariaCristianaApi",
-    "ExpirationMinutes": 480
+    "ExpirationMinutes": 480,
+    "RefreshExpirationDays": 14
   }
 }
 ```
@@ -92,7 +93,8 @@ La configuración JWT se encuentra en `appsettings.json`:
 | `SecretKey` | Clave secreta para firmar tokens JWT (mínimo 32 caracteres). **¡Mantener segura!** |
 | `Issuer` | Identificador del emisor del token. |
 | `Audience` | Audiencia válida para el token. |
-| `ExpirationMinutes` | Tiempo de vida del token en minutos (480 = 8 horas). |
+| `ExpirationMinutes` | Tiempo de vida del token de acceso en minutos (480 = 8 horas). |
+| `RefreshExpirationDays` | Vigencia de la sesión en días (14): cada renovación emite un nuevo refresh token, así que la sesión no caduca mientras la app se use al menos una vez dentro de ese plazo. |
 
 ### Program.cs
 
@@ -112,9 +114,10 @@ builder.Services.AddAuthentication(...)
 ### Flujo de Autenticación
 
 1. El cliente envía credenciales a `POST /api/auth/login`
-2. Si son válidas, recibe un token JWT
+2. Si son válidas, recibe un token JWT (8 h) y un refresh token (sesión de 14 días renovables)
 3. El cliente incluye el token en todas las peticiones subsiguientes
-4. El token expira después del tiempo configurado
+4. Cuando el token está por expirar, el cliente lo renueva en `POST /api/auth/refresh` sin pedir credenciales; mientras la app se use al menos una vez cada 14 días, la sesión no caduca
+5. Al cerrar sesión, el cliente revoca su refresh token en `POST /api/auth/logout`
 
 ### Uso del Token
 
@@ -141,7 +144,9 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 
 | Método | Ruta | Autenticación | Descripción |
 |--------|------|---------------|-------------|
-| `POST` | `/api/auth/login` | No requerida | Iniciar sesión y obtener token JWT |
+| `POST` | `/api/auth/login` | No requerida | Iniciar sesión y obtener token JWT + refresh token |
+| `POST` | `/api/auth/refresh` | No requerida (refresh token en el body) | Renovar la sesión: nuevo JWT + nuevo refresh token |
+| `POST` | `/api/auth/logout` | No requerida (refresh token en el body) | Cerrar la sesión móvil (revoca el refresh token) |
 | `GET` | `/api/auth/me` | Requerida | Obtener información del usuario actual |
 | `GET` | `/api/auth/validate` | Requerida | Validar si el token actual es válido |
 | `POST` | `/api/auth/change-password` | Requerida | Cambiar contraseña del usuario actual |

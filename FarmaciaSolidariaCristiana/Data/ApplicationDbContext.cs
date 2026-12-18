@@ -27,6 +27,7 @@ namespace FarmaciaSolidariaCristiana.Data
         public DbSet<UserDeviceToken> UserDeviceTokens { get; set; }
         public DbSet<PendingNotification> PendingNotifications { get; set; }
         public DbSet<BroadcastEmailQueueItem> BroadcastEmailQueueItems { get; set; }
+        public DbSet<RefreshToken> RefreshTokens { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -153,6 +154,20 @@ namespace FarmaciaSolidariaCristiana.Data
                 .HasIndex(t => t.OneSignalPlayerId);
 
             modelBuilder.Entity<UserDeviceToken>()
+                .HasOne(t => t.User)
+                .WithMany()
+                .HasForeignKey(t => t.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Configure RefreshToken: un hash único por token; se borra con el usuario
+            modelBuilder.Entity<RefreshToken>()
+                .HasIndex(t => t.TokenHash)
+                .IsUnique();
+
+            modelBuilder.Entity<RefreshToken>()
+                .HasIndex(t => t.UserId);
+
+            modelBuilder.Entity<RefreshToken>()
                 .HasOne(t => t.User)
                 .WithMany()
                 .HasForeignKey(t => t.UserId)

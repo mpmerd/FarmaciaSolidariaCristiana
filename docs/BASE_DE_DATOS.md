@@ -2,7 +2,7 @@
 
 SQL Server vía EF Core. Fuente de verdad del esquema: `FarmaciaSolidariaCristiana/Migrations/` + `Data/ApplicationDbContext.cs`. Los `.sql` de `sql/` son parches históricos aplicados manualmente a producción — no usarlos como referencia del esquema actual. Además de las entidades propias hay tablas ASP.NET Identity (users, roles, claims…).
 
-## Entidades (17, en `FarmaciaSolidariaCristiana/Models/`)
+## Entidades (18, en `FarmaciaSolidariaCristiana/Models/`)
 
 | Entidad | Qué representa | Campos clave |
 |---|---|---|
@@ -22,6 +22,7 @@ SQL Server vía EF Core. Fuente de verdad del esquema: `FarmaciaSolidariaCristia
 | `PendingNotification` | Notificación para polling de la app | `UserId`, `Title`, `Message`, `NotificationType`, `ReferenceId/Type`, `AdditionalData` (JSON), `IsRead`, `CreatedAt`, `ReadAt` |
 | `UserDeviceToken` | Dispositivo OneSignal por usuario | `UserId`, `OneSignalPlayerId`, `DeviceToken`, `DeviceType`, `DeviceName`, `IsActive` |
 | `BroadcastEmailQueueItem` | Cola persistente de emails masivos | `Status`, `SentAtUtc`, tope diario 350 (Gmail), processor cada 60 s |
+| `RefreshToken` | Sesión de la app móvil (renovación del JWT sin re-login) | `UserId`, `TokenHash` (**SHA-256, nunca el token en claro**), `CreatedAtUtc`, `ExpiresAtUtc` (14 días), `RevokedAtUtc`, `RevokedByRotation` |
 
 \* Una `Donation` es de medicamento **o** de insumo (polimorfismo simple: uno de los dos FK es nulo).
 
@@ -35,8 +36,8 @@ SQL Server vía EF Core. Fuente de verdad del esquema: `FarmaciaSolidariaCristia
 - `TurnoInsumo` → `Turno` (**Cascade**), → `Supply` (Restrict).
 - `TurnoDocumento` → `Turno` (**Cascade**).
 - `Patient` → `LoanUnblockedByUser` (SetNull, opcional).
-- `FechaBloqueada` → `Usuario` (Restrict); `UserDeviceToken` → `User` (**Cascade**).
-- Índices únicos: `FechaBloqueada.Fecha` · `UserDeviceToken(UserId, OneSignalPlayerId)` · índice también en `UserDeviceToken.OneSignalPlayerId` · `NavbarDecoration.IsActive` · `BroadcastEmailQueueItem(Status, Id)` y `SentAtUtc`.
+- `FechaBloqueada` → `Usuario` (Restrict); `UserDeviceToken` → `User` (**Cascade**); `RefreshToken` → `User` (**Cascade**).
+- Índices únicos: `FechaBloqueada.Fecha` · `UserDeviceToken(UserId, OneSignalPlayerId)` · índice también en `UserDeviceToken.OneSignalPlayerId` · `NavbarDecoration.IsActive` · `BroadcastEmailQueueItem(Status, Id)` y `SentAtUtc` · `RefreshToken.TokenHash` (único) y `RefreshToken.UserId`.
 
 ## Reglas de negocio
 

@@ -183,11 +183,12 @@ Reglas implementadas (backend-only, sin APK):
 
 ### Auto-login tipo Facebook
 
-**Duración del JWT**: 30 días (43,200 minutos)
+**Duración del JWT**: 8 horas (480 minutos). La sesión no caduca mientras la app se use al menos una vez cada 14 días: el refresh token se renueva automáticamente (tabla `RefreshTokens`, rotación con detección de reutilización).
 
 **Archivo**: `appsettings.json` (línea 9)
 ```json
-"ExpirationMinutes": 43200
+"ExpirationMinutes": 480,
+"RefreshExpirationDays": 14
 ```
 
 **Al iniciar la app** (`AppShell.xaml.cs`, línea 64):
@@ -487,7 +488,8 @@ Fuera de Cuba (IP no cubana, ej. Starlink USA):
 ```json
 {
   "JwtSettings": {
-    "ExpirationMinutes": 43200  // 30 días
+    "ExpirationMinutes": 480,  // 8 horas
+    "RefreshExpirationDays": 14  // sesión renovable: sin re-login si la app se usa al menos cada 14 días
   },
   "SmtpSettings": {
     // ✅ Cambiado (21 oct 2026): la cuenta Gmail agotó su cuota diaria (550 5.4.5
@@ -525,7 +527,7 @@ public const int UserActiveTimeoutMinutes = 5;  // Para IsUserActiveOnMobileAsyn
 
 ### Después de desplegar
 
-- [x] JWT configurado a 30 días en producción
+- [x] JWT a 8 horas + refresh token de 14 días renovables en producción
 - [x] Email llegando a farmacéuticos cuando se solicita turno (web)
 - [x] Email llegando a farmacéuticos cuando se solicita turno (MAUI)
 - [x] Email llegando a admins en ambos casos

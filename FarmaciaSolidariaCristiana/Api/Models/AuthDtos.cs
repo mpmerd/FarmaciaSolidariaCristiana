@@ -29,6 +29,15 @@ namespace FarmaciaSolidariaCristiana.Api.Models
     }
 
     /// <summary>
+    /// DTO para renovar la sesión o cerrarla
+    /// </summary>
+    public class RefreshTokenRequestDto
+    {
+        [Required(ErrorMessage = "El refresh token es requerido")]
+        public string RefreshToken { get; set; } = string.Empty;
+    }
+
+    /// <summary>
     /// DTO con información del usuario
     /// </summary>
     public class UserDto

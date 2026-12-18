@@ -166,6 +166,9 @@ builder.Services.AddScoped<IImageCompressionService, ImageCompressionService>();
 // Register Turno Service
 builder.Services.AddScoped<ITurnoService, TurnoService>();
 
+// Register Refresh Token Service (sesiones de la API móvil)
+builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
+
 // Register Maintenance Service
 builder.Services.AddScoped<IMaintenanceService, MaintenanceService>();
 
