@@ -3,6 +3,11 @@
 # Script para generar APK de Farmacia Solidaria Cristiana
 # Actualiza la versión y compila en modo Release
 
+# Ejecutar siempre desde la raíz del repo, sin importar desde dónde se llame
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+cd "$REPO_DIR"
+
 set -e
 
 echo "🏗️  Generador de APK - Farmacia Solidaria Cristiana"
@@ -11,7 +16,7 @@ echo ""
 
 # Guard de hora de Cuba: abortar si hay DateTime.Now/Today fuera de whitelist
 echo "Guard anti-regresión de hora de Cuba..."
-./check-no-datetime-now.sh
+./scripts/check-no-datetime-now.sh
 echo ""
 
 # Rutas
