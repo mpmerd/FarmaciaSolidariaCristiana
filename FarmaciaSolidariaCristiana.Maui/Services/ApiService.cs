@@ -302,10 +302,28 @@ public class ApiService : IApiService
     {
         if (_cache.TryGet<List<Turno>>(CacheKeyTurnos, out var cached) && cached != null)
             return new ApiResponse<List<Turno>> { Success = true, Data = cached };
-        var result = await GetPagedAsync<Turno>("/api/turnos?pageSize=100");
-        if (result.Success && result.Data != null)
-            _cache.Set(CacheKeyTurnos, result.Data, TimeSpan.FromMinutes(2));
-        return result;
+        // Cargar TODAS las páginas: antes solo se pedía 1 página de 100 y con
+        // la demanda actual (turnos hasta 3 semanas por delante) los turnos
+        // más antiguos quedaban fuera de la vista del farmacéutico
+        const int pageSize = 200;
+        var allTurnos = new List<Turno>();
+        int page = 1;
+
+        while (true)
+        {
+            var result = await GetPagedAsync<Turno>($"/api/turnos?page={page}&pageSize={pageSize}");
+            if (!result.Success || result.Data == null)
+                return result;
+
+            allTurnos.AddRange(result.Data);
+
+            if (result.Data.Count < pageSize)
+                break;
+            page++;
+        }
+
+        _cache.Set(CacheKeyTurnos, allTurnos, TimeSpan.FromMinutes(2));
+        return new ApiResponse<List<Turno>> { Success = true, Data = allTurnos };
     }
 
     public async Task<ApiResponse<List<Turno>>> GetMisTurnosAsync()
