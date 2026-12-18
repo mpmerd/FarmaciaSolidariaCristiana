@@ -36,7 +36,7 @@ public class UserInfo
     /// <summary>
     /// Obtiene el rol principal del usuario
     /// </summary>
-    public string Role => Roles.FirstOrDefault() ?? string.Empty;
+    public string Role => Roles.FirstOrDefault()?.ToLowerInvariant() ?? string.Empty;
 }
 
 /// <summary>

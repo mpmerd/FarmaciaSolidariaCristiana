@@ -27,8 +27,8 @@ public static class Constants
     public const string TokenExpirationKey = "token_expiration";
 
     // Roles
-    public const string RoleAdmin = "Admin";
-    public const string RoleFarmaceutico = "Farmaceutico";
+    public const string RoleAdmin = "admin";
+    public const string RoleFarmaceutico = "farmaceutico";
     public const string RoleViewer = "viewer";
     public const string RoleViewerPublic = "viewerpublic";
     public const string RoleViewerPublicPlus = "viewerpublicplus";

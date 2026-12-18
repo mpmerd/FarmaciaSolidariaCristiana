@@ -50,13 +50,13 @@ public partial class ProfileViewModel : BaseViewModel
 
     private string GetRoleDisplayName(string role)
     {
-        return role switch
+        return role.ToLowerInvariant() switch
         {
-            "Admin" => "Administrador",
-            "Farmaceutico" => "Farmacéutico",
-            "Viewer" => "Visualizador",
-            "ViewerPublic" => "Paciente",
-            "ViewerPublicPlus" => "Usuario Turnos Plus",
+            "admin" => "Administrador",
+            "farmaceutico" => "Farmacéutico",
+            "viewer" => "Visualizador",
+            "viewerpublic" => "Paciente",
+            "viewerpublicplus" => "Usuario Turnos Plus",
             _ => role
         };
     }
