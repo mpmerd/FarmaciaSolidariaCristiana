@@ -202,7 +202,7 @@ Para completar la implementación:
    dotnet run
    ```
 4. **Accede** a http://localhost:5000
-5. **Inicia sesión** con admin/Admin123!
+5. **Inicia sesión** con tu cuenta Admin real (no existe un usuario admin por defecto)
 6. **Crea usuarios** para Farmaceutico y Viewer
 7. **Prueba todas las funcionalidades**
 
@@ -210,7 +210,7 @@ Para completar la implementación:
 
 - La aplicación usa **HTTP** (no HTTPS) para red local
 - El puerto por defecto es **5000**
-- Usuario admin inicial: **admin** / **Admin123!**
+- No hay usuario admin por defecto: la primera cuenta Admin se crea de forma controlada, fuera del código
 - Compatible con **SQL Server en Linux**
 - API CIMA requiere **conexión a Internet** para búsqueda de medicamentos
 

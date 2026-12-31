@@ -8,7 +8,7 @@ namespace FarmaciaSolidariaCristiana.Middleware;
 public class AppVersionCheckMiddleware
 {
     private readonly RequestDelegate _next;
-    private static readonly Version MinimumAppVersion = new("1.0.5");
+    private static readonly Version MinimumAppVersion = new("1.1.1");
 
     public AppVersionCheckMiddleware(RequestDelegate next)
     {

@@ -70,9 +70,7 @@ Si el script no existe o tienes problemas, usa la **Opción B**.
 
 1. **Abre tu sitio**: https://your-site.somee.com
 2. **Espera** 1-2 minutos a que se inicie la aplicación
-3. **Inicia sesión** con admin:
-   - Usuario: `admin`
-   - Contraseña: `Admin123!`
+3. **Inicia sesión** con tu cuenta Admin real (no hay contraseña por defecto)
 
 ### PASO 4: Pruebas Funcionales
 

@@ -141,8 +141,7 @@ dotnet ef database update
 
 ### ♻️ Se Recrean Automáticamente:
 
-- Usuario `admin` (con contraseña: Admin123!)
-- Roles base: Admin, Farmaceutico, Viewer, ViewerPublic
+- Roles base: Admin, Farmaceutico, Viewer, ViewerPublic (no se crea ningún usuario admin por defecto)
 - Estructura de base de datos actualizada
 
 ## 🆘 Solución de Problemas
@@ -169,9 +168,8 @@ DELETE FROM AspNetUsers WHERE UserName <> 'admin';
 
 **Causa**: Se eliminó accidentalmente el admin
 
-**Solución**: El admin se recrea automáticamente con las migraciones:
-- Usuario: `admin`
-- Contraseña: `Admin123!`
+**Solución**: La aplicación ya no recrea un admin por defecto. Crea la cuenta Admin de nuevo con un
+procedimiento controlado y una contraseña nueva y fuerte, guardada fuera del repositorio.
 
 ## 📞 Contacto y Soporte
 

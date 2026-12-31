@@ -85,9 +85,7 @@
   ```
   Debe coincidir con el número de usuarios que tenías antes + admin
   
-- [ ] **Paso 4.4**: Probar login con admin:
-  - Usuario: `admin`
-  - Contraseña: `Admin123!`
+- [ ] **Paso 4.4**: Probar login con tu cuenta Admin real (la credencial se guarda fuera del repositorio; la aplicación no crea ningún admin por defecto)
   
 - [ ] **Paso 4.5**: Probar login con al menos 2 usuarios reales
 - [ ] **Paso 4.6**: Verificar que cada usuario tiene su rol correcto
@@ -122,14 +120,8 @@
 4. [ ] Si no funciona, revisa el archivo .bak que creaste
 
 ### Si no puedes hacer login:
-1. [ ] Intenta con usuario `admin` y contraseña `Admin123!`
-2. [ ] Si no funciona, ejecuta:
-   ```sql
-   -- Resetear contraseña de admin
-   UPDATE AspNetUsers 
-   SET PasswordHash = 'AQAAAAIAAYagAAAAEBzJvP7P3...' -- Hash de Admin123!
-   WHERE UserName = 'admin';
-   ```
+1. [ ] Comprueba que usas la credencial real de tu cuenta Admin (no hay ninguna contraseña por defecto)
+2. [ ] Si la perdiste, restablece la contraseña con un procedimiento controlado y una contraseña nueva y fuerte; no pegues hashes de contraseñas conocidas en la base de datos
 
 ### Si hay errores de validación:
 1. [ ] Verifica el formato del carnet/pasaporte

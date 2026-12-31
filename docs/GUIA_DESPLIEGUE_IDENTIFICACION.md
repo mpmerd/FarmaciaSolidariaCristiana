@@ -74,7 +74,7 @@ dotnet publish -c Release -o ../publish
 ### PASO 4: Verificación
 
 1. Abre tu sitio en Somee
-2. Inicia sesión con admin (contraseña: Admin123!)
+2. Inicia sesión con tu cuenta Admin real (no hay contraseña por defecto)
 3. Ve a "Pacientes" → "Nuevo Paciente"
 4. Verifica que el campo "Carnet de Identidad o Pasaporte" aparece PRIMERO
 5. Prueba ingresar un carnet: `12345678901` (11 dígitos)

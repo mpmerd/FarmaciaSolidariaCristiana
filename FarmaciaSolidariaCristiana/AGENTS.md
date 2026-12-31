@@ -7,7 +7,7 @@ Aplicación dual: web de gestión (MVC + Razor + Bootstrap 5) y API REST (`/api/
 - Misma lógica de negocio en `Services/`, expuesta dos veces: `Controllers/` (MVC, cookies Identity, `TempData` + patrón PRG) y `Api/Controllers/` (JWT, `ApiResponse<T>`).
 - Auth dual registrada en `Program.cs`: esquema `Identity.Application` (cookies) + `JwtBearer`. Los controladores API usan `[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]`.
 - `ApiBaseController` es la clase base de la API: helpers `ApiOk` / `ApiError` / `ApiValidationError`. Toda respuesta es `ApiResponse<T>` (Success, Message, Data, Timestamp); paginación con `PagedResult<T>`; PDFs de reportes se devuelven en Base64 (`ReportResultDto`).
-- `AppVersionCheckMiddleware` exige `X-App-Version` ≥ 1.0.5 en `/api/*` con Bearer; responde HTTP 426 si falta o es inferior.
+- `AppVersionCheckMiddleware` exige `X-App-Version` ≥ 1.1.1 en `/api/*` con Bearer; responde HTTP 426 si falta o es inferior.
 - Endpoints sin JWT: `POST /api/auth/login`, `POST /api/auth/refresh` y `POST /api/auth/logout` (se validan con el refresh token del body) y `GET /api/maintenanceapi/status`.
 
 ## Reglas al tocar código
@@ -34,6 +34,7 @@ Aplicación dual: web de gestión (MVC + Razor + Bootstrap 5) y API REST (`/api/
 ## Datos
 
 - SQL Server vía EF Core; migraciones en `Migrations/` (**fuente de verdad**; los `.sql` de `../sql/` son parches históricos de producción).
-- Seeding: `DbInitializer`/`DataSeeder` crean admin por defecto y datos de prueba en desarrollo.
+- Seeding: `DbInitializer`/`DataSeeder` crean roles, patrocinadores y datos de prueba en desarrollo. Nunca se crea ni se restablece un usuario admin desde el código.
+- Archivos privados: `wwwroot/uploads/patient-documents/*` y `wwwroot/pdfs/*` solo para Admin/Farmaceutico/Viewer; `wwwroot/uploads/turnos/*` para cualquier usuario autenticado (filtro en `Program.cs` antes de `UseStaticFiles`). No versionar archivos de esas carpetas.
 - Integración externa: API CIMA (https://cima.aemps.es) para buscar medicamentos por código nacional (HttpClient con timeout 30 s).
 - SignalR en `Hubs/` para notificaciones en tiempo real; los clientes caen automáticamente a polling/SSE si el host no soporta WebSocket.

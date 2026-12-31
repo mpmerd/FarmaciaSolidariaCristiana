@@ -46,7 +46,7 @@ bash scripts/check-no-datetime-now.sh
 2. **Documentos de identidad** (carnet cubano de 11 dígitos o pasaporte): se almacenan como hash SHA-256 (`Turno.DocumentoIdentidadHash`), nunca en texto claro.
 3. **Stock automático:** una Donación suma stock, una Entrega lo resta. No manipular `StockQuantity` fuera de la lógica de servicios correspondiente.
 4. **Configuración/secretos:** `appsettings.json` es plantilla; los valores reales van en `appsettings.Development.json` (gitignored). Nunca hardcodear credenciales. Leer `docs/SECURITY.md` antes de tocar configuración.
-5. **API móvil:** cada controlador API hereda de `ApiBaseController` y responde `ApiResponse<T>` (helpers `ApiOk`/`ApiError`/`ApiValidationError`). Se exige header `X-App-Version` (mínimo 1.0.5; si falta o es inferior → HTTP 426).
+5. **API móvil:** cada controlador API hereda de `ApiBaseController` y responde `ApiResponse<T>` (helpers `ApiOk`/`ApiError`/`ApiValidationError`). Se exige header `X-App-Version` (mínimo 1.1.1; si falta o es inferior → HTTP 426).
 
 ## Roles (idénticos en web y API)
 

@@ -13,16 +13,13 @@ Este documento contiene las instrucciones para completar la implementación de l
 - ApplicationDbContext configurado con Identity
 - Program.cs configurado (sin HTTPS, con Identity y EF Core)
 - appsettings.json con connection string
-- DbInitializer para seed de roles y usuario admin
+- DbInitializer para seed de roles (no crea ningún usuario admin por defecto)
 - Controllers: Account, Medicines, Deliveries, Donations, Reports
 - Vistas principales creadas
 - Layout actualizado con navegación en español
 
-### Credenciales de Admin:
-- **Usuario**: admin
-- **Contraseña**: Admin123!
-- **Email**: admin@example.com
-- **Rol**: Admin
+### Administrador:
+No existe un usuario administrador por defecto ni una contraseña de ejemplo. El primer Admin se crea de forma controlada fuera del código, con una credencial no versionada.
 
 ## Vistas Pendientes de Crear
 

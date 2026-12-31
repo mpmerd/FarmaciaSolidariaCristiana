@@ -77,8 +77,7 @@ INSTALACIÓN RÁPIDA:
 ACCESO A LA APLICACIÓN:
 ------------------------
 URL: http://192.168.2.113
-Usuario: admin
-Contraseña: doqkox-gadqud-niJho0
+No se crea ningún usuario administrador por defecto.
 
 SOPORTE:
 --------
