@@ -21,6 +21,12 @@ appsettings.*.json
 credentials.txt
 passwords.txt
 
+# Documentos privados de pacientes/turnos y PDF generados: nunca versionar
+FarmaciaSolidariaCristiana/wwwroot/uploads/turnos/*
+FarmaciaSolidariaCristiana/wwwroot/uploads/patient-documents/*
+!FarmaciaSolidariaCristiana/wwwroot/uploads/patient-documents/.gitkeep
+FarmaciaSolidariaCristiana/wwwroot/pdfs/**
+
 # Firebase/Google Services configuration files
 google-services.json
 GoogleService-Info.plist

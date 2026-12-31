@@ -509,6 +509,45 @@ public class ApiService : IApiService
         }
     }
 
+    /// <summary>
+    /// Descarga un documento privado (turno/paciente/PDF) con el JWT de la sesión.
+    /// Esas rutas ya no se sirven de forma anónima desde wwwroot.
+    /// </summary>
+    public async Task<byte[]?> DescargarArchivoPrivadoAsync(string filePath)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(filePath))
+                return null;
+
+            var path = filePath.Trim();
+            if (Uri.TryCreate(path, UriKind.Absolute, out var absoluteUri))
+                path = absoluteUri.AbsolutePath;
+
+            if (!path.StartsWith("/"))
+                path = "/" + path;
+
+            var isPrivatePath =
+                path.StartsWith("/uploads/turnos/", StringComparison.OrdinalIgnoreCase) ||
+                path.StartsWith("/uploads/patient-documents/", StringComparison.OrdinalIgnoreCase) ||
+                path.StartsWith("/pdfs/", StringComparison.OrdinalIgnoreCase);
+
+            if (!isPrivatePath)
+                return null;
+
+            var response = await SendWithAuthRetryAsync(() => _httpClient.GetAsync(path));
+            if (!response.IsSuccessStatusCode)
+                return null;
+
+            return await response.Content.ReadAsByteArrayAsync();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[ApiService] Error descargando archivo privado: {ex.Message}");
+            return null;
+        }
+    }
+
     // === MEDICAMENTOS ===
 
     public async Task<ApiResponse<List<Medicine>>> GetMedicamentosAsync()

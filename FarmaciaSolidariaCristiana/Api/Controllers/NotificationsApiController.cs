@@ -402,33 +402,6 @@ namespace FarmaciaSolidariaCristiana.Api.Controllers
             return ApiOk(new { registered = true, timestamp = DateTime.UtcNow });
         }
 
-        // ========================================
-        // DEBUG: Endpoint temporal para verificar dispositivos registrados
-        // ========================================
-        
-        /// <summary>
-        /// [DEBUG] Lista todos los dispositivos registrados (sin auth, solo para desarrollo)
-        /// </summary>
-        [HttpGet("debug/all-devices")]
-        [AllowAnonymous]
-        public async Task<IActionResult> DebugGetAllDevices()
-        {
-            var devices = await _notificationService.GetAllDeviceTokensAsync();
-            return ApiOk(new 
-            { 
-                count = devices.Count,
-                devices = devices.Select(d => new 
-                {
-                    d.Id,
-                    d.OneSignalPlayerId,
-                    d.DeviceType,
-                    d.DeviceName,
-                    d.IsActive,
-                    d.CreatedAt,
-                    d.UpdatedAt
-                })
-            });
-        }
     }
 }
 

@@ -21,6 +21,7 @@ public interface IApiService
     Task<ApiResponse<Turno>> CancelarTurnoAsync(int id, string motivo);
     Task<ApiResponse<CanCancelTurnoResponse>> PuedeCancelarTurnoAsync(int id);
     Task<byte[]?> DescargarTurnoPdfAsync(int id);
+    Task<byte[]?> DescargarArchivoPrivadoAsync(string filePath);
     
     // Medicamentos
     Task<ApiResponse<List<Medicine>>> GetMedicamentosAsync();

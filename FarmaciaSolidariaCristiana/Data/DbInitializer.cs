@@ -10,7 +10,6 @@ namespace FarmaciaSolidariaCristiana.Data
         public static async Task Initialize(IServiceProvider serviceProvider)
         {
             var roleManager = serviceProvider.GetRequiredService<RoleManager<IdentityRole>>();
-            var userManager = serviceProvider.GetRequiredService<UserManager<IdentityUser>>();
             var context = serviceProvider.GetRequiredService<ApplicationDbContext>();
 
             // Ensure database is created
@@ -27,31 +26,9 @@ namespace FarmaciaSolidariaCristiana.Data
                 }
             }
 
-            // Create default admin user
-            var adminEmail = "admin@example.com";
-            var adminUser = await userManager.FindByEmailAsync(adminEmail);
-
-            if (adminUser == null)
-            {
-                var newAdmin = new IdentityUser
-                {
-                    UserName = "admin",
-                    Email = adminEmail,
-                    EmailConfirmed = true
-                };
-
-                var result = await userManager.CreateAsync(newAdmin, "doqkox-gadqud-niJho0");
-                if (result.Succeeded)
-                {
-                    await userManager.AddToRoleAsync(newAdmin, "Admin");
-                }
-            }
-            else
-            {
-                // Update existing admin password
-                var token = await userManager.GeneratePasswordResetTokenAsync(adminUser);
-                await userManager.ResetPasswordAsync(adminUser, token, "doqkox-gadqud-niJho0");
-            }
+            // SEGURIDAD: no se crea ni se restablece ningún usuario administrador
+            // en el arranque. El primer administrador debe crearse fuera del código,
+            // mediante un procedimiento controlado y con una credencial no versionada.
 
             // Seed Sponsors
             if (!await context.Sponsors.AnyAsync())

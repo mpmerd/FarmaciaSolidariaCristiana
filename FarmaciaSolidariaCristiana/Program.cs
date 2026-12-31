@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -325,7 +326,6 @@ app.Use(async (context, next) =>
 });
 */
 
-app.UseStaticFiles();
 app.UseRouting();
 
 // Verificar versión mínima de la app móvil en peticiones API
@@ -333,6 +333,67 @@ app.UseMiddleware<FarmaciaSolidariaCristiana.Middleware.AppVersionCheckMiddlewar
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+// SEGURIDAD P0: los documentos de pacientes/turnos y los PDF de turnos viven
+// hoy bajo wwwroot, pero no son archivos públicos. UseStaticFiles los serviría
+// sin autorización si este filtro no estuviera antes. Se acepta la cookie web
+// o el JWT de la app móvil. Las decoraciones públicas no se ven afectadas.
+app.Use(async (context, next) =>
+{
+    var path = context.Request.Path;
+    var isPatientDocument = path.StartsWithSegments("/uploads/patient-documents");
+    var isTurnoDocument = path.StartsWithSegments("/uploads/turnos");
+    var isTurnoPdf = path.StartsWithSegments("/pdfs");
+
+    if (!isPatientDocument && !isTurnoDocument && !isTurnoPdf)
+    {
+        await next();
+        return;
+    }
+
+    var user = context.User;
+    if (user.Identity?.IsAuthenticated != true)
+    {
+        var cookieAuth = await context.AuthenticateAsync(IdentityConstants.ApplicationScheme);
+        if (cookieAuth.Succeeded && cookieAuth.Principal != null)
+        {
+            user = cookieAuth.Principal;
+        }
+        else
+        {
+            var jwtAuth = await context.AuthenticateAsync(JwtBearerDefaults.AuthenticationScheme);
+            if (jwtAuth.Succeeded && jwtAuth.Principal != null)
+            {
+                user = jwtAuth.Principal;
+            }
+        }
+
+        context.User = user;
+    }
+
+    var isAuthenticated = user.Identity?.IsAuthenticated == true;
+    var isStaff = user.IsInRole("Admin") || user.IsInRole("Farmaceutico") || user.IsInRole("Viewer");
+
+    // Documentos de paciente y PDF predecibles: solo personal autorizado.
+    // Documentos de turno: cualquier usuario autenticado (la comprobación de
+    // pertenencia por turno queda para la fase de almacenamiento privado).
+    var allowed = isAuthenticated && (isTurnoDocument || isStaff);
+
+    if (!allowed)
+    {
+        context.Response.StatusCode = isAuthenticated
+            ? StatusCodes.Status403Forbidden
+            : StatusCodes.Status401Unauthorized;
+        context.Response.Headers.CacheControl = "no-store";
+        return;
+    }
+
+    context.Response.Headers.CacheControl = "private, no-store";
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    await next();
+});
+
+app.UseStaticFiles();
 
 // Mapear controladores API (rutas bajo /api/*)
 app.MapControllers();

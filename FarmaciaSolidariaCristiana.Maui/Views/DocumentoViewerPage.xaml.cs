@@ -1,11 +1,12 @@
 using FarmaciaSolidariaCristiana.Maui.Models;
+using FarmaciaSolidariaCristiana.Maui.Services;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FarmaciaSolidariaCristiana.Maui.Views;
 
 public partial class DocumentoViewerPage : ContentPage
 {
     private readonly TurnoDocumento _documento;
-    private readonly HttpClient _httpClient;
     private string? _localFilePath;
     private readonly byte[]? _preloadedBytes;
     private readonly bool _hasPreloadedBytes;
@@ -16,7 +17,6 @@ public partial class DocumentoViewerPage : ContentPage
     {
         InitializeComponent();
         _documento = documento;
-        _httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
         _hasPreloadedBytes = false;
         
         Title = documento.DocumentType;
@@ -47,7 +47,6 @@ public partial class DocumentoViewerPage : ContentPage
                 ? "application/pdf" 
                 : "image/jpeg"
         };
-        _httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
         _preloadedBytes = fileBytes;
         _hasPreloadedBytes = true;
         
@@ -102,36 +101,26 @@ public partial class DocumentoViewerPage : ContentPage
                 return;
             }
 
-            // Cargar desde URL
-            var url = _documento.FullUrl;
-            
-            if (string.IsNullOrEmpty(url))
+            // Descargar con autenticación vía IApiService: los documentos
+            // de turnos/pacientes ya no son archivos públicos.
+            var apiService = App.Services?.GetService<IApiService>();
+            var fileBytes = apiService == null
+                ? null
+                : await apiService.DescargarArchivoPrivadoAsync(_documento.FilePath ?? _documento.FullUrl ?? string.Empty);
+
+            if (fileBytes == null || fileBytes.Length == 0)
             {
-                ShowError("URL del documento no disponible");
+                ShowError("Documento inexistente o sin acceso");
                 return;
             }
 
-            // Verificar si el documento existe
-            var exists = await CheckDocumentExistsAsync(url);
-            
-            if (!exists)
+            if (isPdf)
             {
-                ShowError("Documento inexistente");
-                return;
-            }
-
-            if (isImage)
-            {
-                await LoadImageAsync(url);
-            }
-            else if (isPdf)
-            {
-                await LoadPdfAsync(url);
+                await LoadPdfFromBytesAsync(fileBytes);
             }
             else
             {
-                // Tipo desconocido, intentar como imagen primero
-                await LoadImageAsync(url);
+                await LoadImageFromBytesAsync(fileBytes);
             }
         }
         catch (Exception ex)
@@ -381,50 +370,6 @@ public partial class DocumentoViewerPage : ContentPage
         }
     }
 
-    private async Task LoadImageAsync(string url)
-    {
-        LoadingLabel.Text = "Cargando imagen...";
-        
-        try
-        {
-            ImageViewer.Source = ImageSource.FromUri(new Uri(url));
-            
-            LoadingView.IsVisible = false;
-            ImageScrollView.IsVisible = true;
-            InfoFrame.IsVisible = true;
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"[DocumentoViewer] Error loading image: {ex.Message}");
-            ShowError("Error al cargar la imagen");
-        }
-    }
-
-    private async Task LoadPdfAsync(string url)
-    {
-        LoadingLabel.Text = "Descargando PDF...";
-        
-        try
-        {
-            // Descargar el PDF
-            var pdfBytes = await _httpClient.GetByteArrayAsync(url);
-            
-            if (pdfBytes == null || pdfBytes.Length == 0)
-            {
-                ShowError("No se pudo descargar el PDF");
-                return;
-            }
-
-            // Usar el mismo método que LoadPdfFromBytesAsync para renderizar con pdf.js embebido
-            await LoadPdfFromBytesAsync(pdfBytes);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"[DocumentoViewer] Error loading PDF: {ex.Message}");
-            ShowError($"Error al cargar el PDF: {ex.Message}");
-        }
-    }
-
     private async Task OpenPdfExternallyAsync()
     {
         try
@@ -438,53 +383,16 @@ public partial class DocumentoViewerPage : ContentPage
             }
             else
             {
-                // Abrir URL directamente
-                await Browser.Default.OpenAsync(_documento.FullUrl, BrowserLaunchMode.SystemPreferred);
+                // No abrir la URL en el navegador: ya no es pública y el
+                // navegador no puede enviar el JWT de la app.
+                await DisplayAlertAsync("Documento protegido",
+                    "Este documento solo puede abrirse dentro de la aplicación.", "OK");
             }
         }
         catch (Exception ex)
         {
             Console.WriteLine($"[DocumentoViewer] Error opening externally: {ex.Message}");
             await DisplayAlertAsync("Error", "No se pudo abrir el documento", "OK");
-        }
-    }
-
-    private async Task<bool> CheckDocumentExistsAsync(string url)
-    {
-        try
-        {
-            // Hacer un HEAD request para verificar si existe
-            var request = new HttpRequestMessage(HttpMethod.Head, url);
-            var response = await _httpClient.SendAsync(request);
-            
-            if (response.IsSuccessStatusCode)
-            {
-                return true;
-            }
-
-            // Si HEAD no funciona, intentar GET con rango pequeño
-            if (response.StatusCode == System.Net.HttpStatusCode.MethodNotAllowed)
-            {
-                request = new HttpRequestMessage(HttpMethod.Get, url);
-                request.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(0, 0);
-                response = await _httpClient.SendAsync(request);
-                return response.IsSuccessStatusCode || response.StatusCode == System.Net.HttpStatusCode.PartialContent;
-            }
-
-            return false;
-        }
-        catch (HttpRequestException)
-        {
-            return false;
-        }
-        catch (TaskCanceledException)
-        {
-            // Timeout
-            return false;
-        }
-        catch
-        {
-            return false;
         }
     }
 
